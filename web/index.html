@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Qore Tower</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#0A0F1F">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+  <p id="boot" class="center muted">Loading…</p>
+
+  <div id="login" class="login" hidden>
+    <section class="formcard login-card">
+      <img class="lg big" src="favicon.svg" alt="" width="56" height="56">
+      <h1>Qore Tower</h1>
+      <p class="muted">Event streaming and notifications for QoreChain.</p>
+      <p id="login-error" class="error" hidden></p>
+      <button id="signin" class="btn primary wide">Sign in</button>
+      <p class="tiny muted">Secured by Auth0</p>
+    </section>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <header class="top">
+      <a href="#/" class="brand"><img class="lg" src="favicon.svg" alt="" width="28" height="28">Qore Tower</a>
+      <nav class="tabs" aria-label="Primary">
+        <a id="tab-pipe" href="#/">Pipeline</a>
+        <a id="tab-del" href="#/deliveries">Deliveries</a>
+        <a id="tab-chan" href="#/channels">Channels</a>
+        <a id="tab-keys" href="#/keys">API keys</a>
+      </nav>
+      <div class="me"><span id="who"></span><span class="net" id="net"></span><button id="signout" class="linkbtn">Sign
+          out</button></div>
+    </header>
+
+    <!-- Pipeline -->
+    <main id="view-pipe">
+      <h1>Pipeline</h1>
+      <p class="sub">Chain events flow through your rules to your destinations.</p>
+      <p id="pipe-error" class="error" hidden></p>
+      <div class="flow">
+        <section class="col">
+          <h2>Sources</h2>
+          <div id="sources" class="cards"></div>
+        </section>
+        <div class="link" aria-hidden="true"><span id="ingest">0/min</span><i></i><span>ingest</span></div>
+        <section class="col">
+          <h2>Rules</h2>
+          <div id="rules" class="cards"></div>
+        </section>
+        <div class="link" aria-hidden="true"><span id="deliver">0/24h</span><i></i><span>deliver</span></div>
+        <section class="col">
+          <h2>Destinations</h2>
+          <div id="dests" class="cards"></div>
+        </section>
+      </div>
+      <section class="log">
+        <div class="lh">Delivery trace<small>every step, timestamped</small></div>
+        <div id="trace"></div>
+      </section>
+    </main>
+
+    <!-- Deliveries -->
+    <main id="view-del" hidden>
+      <h1>Deliveries</h1>
+      <p class="sub">The last 50 notifications, with every step timestamped.</p>
+      <p id="del-error" class="error" hidden></p>
+      <section class="log">
+        <div id="del-list"></div>
+      </section>
+    </main>
+
+    <!-- Channels -->
+    <main id="view-chan" hidden>
+      <h1>Channels</h1>
+      <p class="sub">Where your notifications can be sent, and whether this server is ready to send them.</p>
+      <p id="chan-error" class="error" hidden></p>
+      <div id="chan-cards" class="cards cols3"></div>
+      <section class="formcard form verify">
+        <h2>Verify webhook signatures</h2>
+        <p class="muted">Every webhook is a POST with a JSON body and two headers. Recompute the signature on your side
+          and compare.</p>
+        <pre class="code">X-Qore-Timestamp: &lt;unix seconds&gt;
+X-Qore-Signature: sha256=&lt;hex&gt;
+
+signature = HMAC_SHA256(secret, timestamp + "." + rawBody)</pre>
+        <p class="hint">Reject requests whose timestamp is more than a few minutes old. Run
+          <code>npx tsx scripts/webhook-receiver.ts</code> to see this check working.
+        </p>
+      </section>
+    </main>
+
+    <!-- API keys -->
+    <main id="view-keys" hidden>
+      <h1>API keys</h1>
+      <p class="sub">Create rules and read deliveries from your own code. Send the key as
+        <code>Authorization: Bearer &lt;key&gt;</code>.
+      </p>
+      <p id="keys-error" class="error" hidden></p>
+      <div id="key-new" class="newkey" hidden>
+        <b>Copy your key now. It will not be shown again.</b>
+        <div class="keyrow"><code id="key-value"></code><button id="key-copy" class="btn" type="button">Copy</button>
+        </div>
+        <pre class="code" id="key-example"></pre>
+      </div>
+      <section class="log">
+        <div class="lh">Your keys<small id="keys-count"></small></div>
+        <div id="keys-list"></div>
+      </section>
+      <form id="keys-form" class="formcard form kform" novalidate>
+        <label class="lbl" for="k-name">New key</label>
+        <div class="kline"><input id="k-name" class="in" placeholder="Name, for example ci-bot" maxlength="60"><button
+            id="k-submit" class="btn primary" type="submit">Create key</button></div>
+      </form>
+    </main>
+
+    <!-- New alert -->
+    <main id="view-new" class="narrow" hidden>
+      <h1>New rule</h1>
+      <form id="form" class="formcard form" novalidate>
+        <div class="f">
+          <span class="lbl">Network</span>
+          <div class="seg" data-group="vm" role="radiogroup" aria-label="Network">
+            <button type="button" class="opt" data-value="native" role="radio">Native</button>
+            <button type="button" class="opt" data-value="evm" role="radio">EVM</button>
+            <button type="button" class="opt" data-value="svm" role="radio">SVM</button>
+          </div>
+        </div>
+
+        <div data-for="native">
+          <div class="f">
+            <label class="lbl" for="f-eventType">Event type (optional)</label>
+            <input id="f-eventType" class="in" value="transfer" placeholder="any event">
+            <p class="hint">For example transfer, delegate or proposal_vote. Leave empty to match any event.</p>
+          </div>
+          <div class="f">
+            <label class="lbl" for="f-nAddress">Involving address (optional)</label>
+            <input id="f-nAddress" class="in mono" placeholder="qor1…">
+            <p class="hint">Matches when this address appears in the event, as sender, recipient, delegator and so on.
+              Leave empty to match everyone.</p>
+          </div>
+        </div>
+
+        <div data-for="evm">
+          <div class="f">
+            <label class="lbl" for="f-address">Contract address (optional)</label>
+            <input id="f-address" class="in mono" placeholder="0x… (empty = any contract)">
+            <p class="hint">Leave empty to watch this event on every contract.</p>
+          </div>
+          <div class="f">
+            <label class="lbl" for="f-involves">Involving address (optional)</label>
+            <input id="f-involves" class="in mono" placeholder="0x…">
+            <p class="hint">Matches when this address is any address in the event, for example the sender or the
+              recipient of a Transfer.</p>
+          </div>
+          <div class="f">
+            <label class="lbl" for="f-event">Event signature</label>
+            <input id="f-event" class="in mono"
+              value="Transfer(address indexed from, address indexed to, uint256 value)">
+            <p class="hint">Solidity form, with parameter names so you can filter on them.</p>
+          </div>
+        </div>
+
+        <div data-for="svm">
+          <div class="f">
+            <label class="lbl" for="f-programId">Program ID</label>
+            <input id="f-programId" class="in mono" placeholder="optional">
+          </div>
+          <div class="f">
+            <label class="lbl" for="f-contains">Log contains</label>
+            <input id="f-contains" class="in" placeholder="optional, e.g. Swap">
+            <p class="hint">Set at least one of the two.</p>
+          </div>
+        </div>
+
+        <div class="f" data-for="native evm">
+          <span class="lbl">Only when (optional)</span>
+          <div class="filter">
+            <input id="f-field" class="in" aria-label="Field" placeholder="value">
+            <select id="f-op" class="in" aria-label="Operator">
+              <option value="gte">at least</option>
+              <option value="eq">equals</option>
+            </select>
+            <input id="f-value" class="in" aria-label="Value" placeholder="10000">
+          </div>
+          <p class="hint">Amounts are in raw chain units (e.g. uqor, or token wei).</p>
+        </div>
+
+        <div class="f">
+          <span class="lbl">Notify me by</span>
+          <div class="seg" data-group="channel" role="radiogroup" aria-label="Delivery method">
+            <button type="button" class="opt" data-value="telegram" role="radio">Telegram</button>
+            <button type="button" class="opt" data-value="email" role="radio">Email</button>
+            <button type="button" class="opt" data-value="webhook" role="radio">Webhook</button>
+          </div>
+        </div>
+        <div class="f">
+          <label class="lbl" id="target-label" for="f-target">Telegram chat ID</label>
+          <input id="f-target" class="in">
+          <p class="hint" id="target-hint"></p>
+        </div>
+
+        <p id="form-error" class="error" hidden></p>
+        <div class="actions">
+          <a href="#/" class="btn">Cancel</a>
+          <button id="submit" class="btn primary" type="submit">Create rule</button>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
