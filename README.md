@@ -1,5 +1,7 @@
 # Qore Tower
 
+[![Built on QoreChain](https://build.qorechain.io/badge/qore-tower.svg)](https://build.qorechain.io/p/qore-tower)
+
 Qore Tower is the watchtower for QoreChain. It watches the Native, EVM and SVM runtimes through one pipeline and tells you within seconds when something you care about happens, by Telegram, email or a signed webhook.
 
 When a classical key is compromised, the first defence is knowing. Qore Tower gives builders and wallet owners that early warning in plain language, for example "1 QOR sent from qor1wjjq…jjd67s", with a link straight to the explorer. It is open source and free to run, and one rule works the same way on every VM.

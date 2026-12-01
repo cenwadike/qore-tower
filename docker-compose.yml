@@ -1,0 +1,39 @@
+services:
+  app:
+    build: .
+    ports: ["3001:3001"]
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    env_file: .env
+    environment:
+      # Inside the compose network, "localhost" is the app container itself,
+      # so point at the service names instead of whatever .env says.
+      MONGO_URL: mongodb://mongo:27017
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      - redis
+      - mongo
+    restart: unless-stopped
+
+  redis:
+    image: redis:7
+    command: ["redis-server", "--appendonly", "yes"] # keep queued jobs across restarts
+    volumes: ["redis-data:/data"]
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:7
+    volumes: ["mongo-data:/data/db"]
+    restart: unless-stopped
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate --url http://app:3001
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
+  redis-data:
